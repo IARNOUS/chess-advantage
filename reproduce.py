@@ -38,9 +38,10 @@ def main():
             source = ROOT / "data" / name
             if hashlib.sha256(source.read_bytes()).hexdigest() != expected:
                 raise ValueError(f"Input checksum failed for {name}")
-            shutil.copyfile(source, work / name)
+            if source.suffix==".npz":
+                shutil.copyfile(source, work / name)
         shutil.copyfile(ROOT / "data/blobs.json", work / "blobs.json")
-        scripts = ["checks", "verify", "review", "stress", "profile_check"]
+        scripts = ["checks", "verify", "review", "stress", "profile_check", "landmarks"]
         if args.figures:
             scripts.append("figures")
         for script in scripts:
@@ -49,8 +50,8 @@ def main():
                                     cwd=work, stdout=subprocess.PIPE, check=True)
             (work / (script + ".txt")).write_bytes(result.stdout)
         files = sorted((ROOT / "results").glob("*.csv"))
-        if len(files) != 10:
-            raise ValueError("Expected ten reference tables")
+        if len(files) != 12:
+            raise ValueError("Expected twelve reference tables")
         for ref in files:
             compare(work / ref.name, ref)
         if args.figures and len(list(work.glob("Figure_*.pdf"))) != 4:
@@ -60,7 +61,7 @@ def main():
         for f in work.iterdir():
             if f.suffix in {".csv", ".txt", ".pdf"}:
                 shutil.copyfile(f, destination / f.name)
-        print("Verified all 10 CSV files. Outputs are in build/.")
+        print("Verified all 12 CSV files. Outputs are in build/.")
 
 if __name__ == "__main__":
     main()

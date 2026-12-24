@@ -10,6 +10,8 @@ Run `python reproduce.py --figures` from the repository root. The runner isolate
 | review.py | Verify the original 18 input chunks, calculate the skewness bound and compare matched dispersion ratios. |
 | stress.py | Compare pooled forecasts, change moment weights and count lengths below the fitted delay. |
 | profile_check.py | Distinguish positive fitted slopes from strictly increasing profiles. |
+| landmarks.py | Verify the board counts and compare conditional results with all eligible games at moves 11 and 41. |
+| landmark_reduce.py | Optional reduction of original extended histograms. See the [landmark data notes](../data/landmarks/). |
 | figures.py | Render Figures 1–4. |
 
 The logs in `build/` include the sample counts, fit checks, sensitivity results and appendix bounds. The analysis uses aggregate counts. It does not estimate player-level uncertainty for the joint fits.
