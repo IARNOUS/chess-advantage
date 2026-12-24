@@ -1,0 +1,133 @@
+from pathlib import Path
+from reportlab.pdfgen.canvas import Canvas
+from reportlab.pdfbase import pdfmetrics as fm
+from reportlab.pdfbase.ttfonts import TTFont
+import csv,math,os
+from reportlab.pdfbase.pdfmetrics import Font
+fonts=Path(os.getenv("CHESS_FONT_DIR","C:/Windows/Fonts"))
+for alias,file,fallback in [("A","arial","Helvetica"),("B","arialbd","Helvetica-Bold")]:
+ path=fonts/(file+".ttf")
+ fm.registerFont(TTFont(alias,str(path)) if path.exists() else Font(alias,fallback,"WinAnsiEncoding"))
+import numpy as np
+def read(f):
+ return [{k:(v if k in ('month','control','selection') else float(v)) for k,v in r.items()} for r in csv.DictReader(open(f+'.csv'))]
+S,G,B,E,C=map(read,['samples','bands','bins','near_equal','checks'])
+tc=['1+0','3+0','3+2','5+0','10+0','10+5']
+def med(rows,k):return np.median([r[k] for r in rows])
+def subset(rows,c):return [r for r in rows if r['control']==c]
+# Vector artwork, reused unchanged in the manuscript and the standalone PDF files.
+sample=[r for r in B if r['month']=='2026-11' and r['control']=='3+0' and r['band']==1800]
+example=next(r for r in G if r['month']=='2026-11' and r['control']=='3+0' and r['band']==1800)
+def textat(x,b,s,n=9,bold=False,center=0,shade=0):
+ font='B' if bold else 'A';s=str(s).replace('-','−')
+ x-=center*fm.stringWidth(s,font,n)
+ c.setFillGray(shade);c.setFont(font,n);c.drawString(x,b,s)
+def line(x1,y1,x2,y2,width=.6,gray=.12,dash=None):
+ c.setLineWidth(width);c.setStrokeGray(gray);c.setDash(dash or []);c.line(x1,y1,x2,y2);c.setDash([])
+def point(x,y,r=2,solid=True,gray=0):
+ c.setStrokeGray(gray);c.setLineWidth(.8);c.setFillGray(gray if solid else 1);c.circle(x,y,r,stroke=1,fill=1)
+def rect(x,y,w,h,v):
+ c.setFillGray(v);c.rect(x,y,w,h,stroke=0,fill=1)
+def axes(x,b,w,H,xlim,ylim,xt,yt):
+ X=lambda u:x+w*(u-xlim[0])/(xlim[1]-xlim[0])
+ Y=lambda v:b+H*(v-ylim[0])/(ylim[1]-ylim[0])
+ for v in yt:
+  line(x,Y(v),x+w,Y(v),.42,.84)
+  textat(x-5,Y(v)-3,v,8.5,center=1)
+ for v in xt:
+  line(X(v),b,X(v),b-3)
+  textat(X(v),b-13,v,8.5,center=.5)
+ line(x,b,x+w,b);line(x,b,x,b+H)
+ return X,Y
+def title(x,y,i,s):
+ textat(x,y,i,11,True);textat(x+17,y,s,9.6,True)
+def curve(pts,w=1,g=0,dash=None):
+ c.setStrokeGray(g);c.setLineWidth(w);c.setDash(dash or []);p0=c.beginPath();p0.moveTo(*pts[0])
+ for a,b in pts[1:]:p0.lineTo(a,b)
+ c.drawPath(p0);c.setDash([])
+def fig1():
+ title(1,192,'A','Duration in one rating bin')
+ title(268,192,'B','Skewness across 3,826 bins')
+ X,Y=axes(28,39,212,130,(0,155),(0,16),[0,30,60,90,120,150],[0,4,8,12,16])
+ a=np.load('2026-11.npz')['b1'];a=a[(a[:,0]==1800)&(a[:,1]==-25)]
+ r=next(z for z in sample if z['bin']==-25)
+ assert r['n']==sum(a[:,4])
+ edges=np.arange(-.5,155,5);cnt=np.histogram(a[:,3],edges,weights=a[:,4])[0]*100/r['n']
+ for j,v in enumerate(cnt):rect(X(j*5),Y(0),X(5)-X(0)-.55,Y(v)-Y(0),.71)
+ def surv(u):
+  z=r['pe'];u=(u-example['shift_joint'])/example['tau_joint']
+  if u<.006:return 1
+  j=np.arange(120);d=2*j+1;rate=d*d*np.pi**2/8+z*z/2
+  return np.cosh(z)*np.pi/2*np.sum((-1.)**j*d*np.exp(-rate*u)/rate)
+ vals=-np.diff([surv(u) for u in edges])*100
+ assert max(vals)<16
+ curve([(X(5*j+2.5),Y(v)) for j,v in enumerate(vals)],1.55)
+ textat(28,175,'Games per five plies (%)',8.5);textat(132,10,'Game length (plies)',9.2,center=.5)
+ rect(154,156,10,7,.71);textat(169,156,'Observed',8.6);line(154,146,164,146,1.5);textat(169,143,'Model',8.6)
+ X,Y=axes(302,39,207,130,(.35,2.07),(.5,6.5),[.5,1,1.5,2],[])
+ for j,ctrl in enumerate(tc):
+  a0=Y(6-j);textat(295,a0-3,ctrl,9,True,1)
+  a=np.array([r['skew'] for r in subset(B,ctrl)])
+  lo,q,m,u,hi=np.percentile(a,[0,25,50,75,100])
+  line(X(lo),a0,X(hi),a0,.95,.37)
+  rect(X(q),a0-4,X(u)-X(q),8,.27);line(X(m),a0-4,X(m),a0+4,1.45,1)
+  for v in [lo,hi]:line(X(v),a0-2,X(v),a0+2)
+ line(X(1.96),39,X(1.96),169,1,0,[3,2]);textat(X(1.96),175,'Zero drift',8.5,center=1)
+ textat(405,10,'Skewness',9.2,center=.5)
+def fig2():
+ for j,(name,obs,model,ylim,yt) in enumerate([('White wins (%)','white','pe',[30,75],[30,40,50,60,70]),('Mean (plies)','mean','mean_pred',[62,67],[62,63,64,65,66,67]),('SD (plies)','sd','sd_pred',[26,29],[26,27,28,29])]):
+  x=23+175*j;title(x-20,330,'ABC'[j],name)
+  X,Y=axes(x,208,136,108,(-170,170),ylim,[-150,0,150],yt)
+  line(X(0),208,X(0),316,.45,.68,[2,2])
+  curve([(X(r['gap']),Y(r[model] if j else 100/(1+math.exp(-2*r[model])))) for r in sample],1.35,.18)
+  for r in sample:point(X(r['gap']),Y(r[obs] if j else 100*r[obs]/r['n']),2.1,False)
+ textat(260,179,'White rating minus Black rating (points)',9.2,center=.5)
+ title(3,154,'D','Drift coefficients in all 289 groups')
+ X,Y=axes(25,28,232,113,(0,3.3),(-.1,3.3),[0,1,2,3],[0,1,2,3])
+ line(X(0),Y(0),X(3.3),Y(3.3),.9,.23,[4,2])
+ for r in G:point(X(r['win']),Y(r['length']),1.35,False,.23)
+ textat(135,1,'Estimated from winners',9,center=.5)
+ c.saveState();c.translate(5,83);c.rotate(90);textat(0,0,'From duration',8.8,center=.5);c.restoreState()
+ for j,(i,v) in enumerate([('275','below the equality line'),('14','above the equality line'),('40','duration fits at zero')]):
+  yy=120-28*j;textat(317,yy,i,14,True,1);textat(330,yy+1,v,9.1)
+ line(282,49,513,49,.55,.6)
+ point(286,32,2.1,False);textat(296,29,'Observed (A–C) or fitted pair (D)',8.6)
+ line(282,16,293,16,1.3);textat(298,13,'Joint model (A–C)',8.6)
+def fig3():
+ T=read('baseline_check')
+ for j,m in enumerate(['M','S']):
+  x=39+251*j;title(x-32,218,'AB'[j],['Mean duration','Standard deviation'][j])
+  vals=[]
+  for k,t0 in enumerate(tc):
+   for i,mo in enumerate(sorted(set(r['month'] for r in T))):
+    a=[r for r in T if r['control']==t0 and r['month']==mo]
+    vals.append((k,i,*[np.average([r[z+m]-r['flat'+m] for r in a],weights=[r['n'] for r in a]) for z in ['free','joint']]))
+  mx=max(abs(u) for r in vals for u in r[2:]);lim=.12 if mx<=.12 else math.ceil(mx*10)/10
+  X,Y=axes(x,47,188,157,(-lim,lim),(-.5,5.5),[-lim,0,lim],[])
+  line(X(0),47,X(0),204,1,0,[2,2])
+  for k,i,a,b in vals:
+   yy=Y(5-k)+(1.5-i)*5
+   if i==0:textat(x-6,Y(5-k)-3,tc[k],9,True,1)
+   line(X(a),yy,X(b),yy,.8,.53);point(X(b),yy,1.8,True);point(X(a),yy,1.8,False)
+  textat(x,20,'Better than flat',8.5);textat(x+188,20,'Worse than flat',8.5,center=1)
+ point(88,5,2,True);textat(96,2,'Joint drift',8.8);point(181,5,2,False);textat(189,2,'Separate drift',8.8);textat(307,2,'Error minus flat forecast error (plies)',8.8)
+def fig4():
+ c.saveState();c.translate(1,166);c.rotate(90);textat(0,0,'Upset minus favorite win (moves)',8.8,center=.5);c.restoreState()
+ for j,ctrl in enumerate(tc):
+  x=30+171*(j%3);base=186-(j//3)*144
+  title(x-20,base+115,'ABCDEF'[j],ctrl)
+  X,Y=axes(x,base,137,105,(850,2150),(-1,1.04),[900,1500,2100],[-1,0,1])
+  line(x,Y(0),x+137,Y(0),.8,.1,[3,2])
+  z=subset(G,ctrl)
+  for mo in sorted(set(a['month'] for a in z)):
+   curve([(X(a['band']+100),Y(a['upset'])) for a in z if a['month']==mo and 800<=a['band']<2200],.75,.61)
+  pts=[(X(v+100),Y(med([a for a in z if a['band']==v],'upset'))) for v in range(800,2200,200)]
+  curve(pts,1.45)
+  for xx,vv in pts:point(xx,vv,1.8)
+ textat(260,11,'Mean rating (band midpoint)',9.3,center=.5)
+for i,(fn,height) in enumerate([(fig1,208),(fig2,346),(fig3,231),(fig4,315)],1):
+ c=Canvas('Figure_'+str(i)+'.pdf',pagesize=(544,height+18))
+ c.translate(12,9)
+ fn()
+ c.showPage()
+ c.save()
