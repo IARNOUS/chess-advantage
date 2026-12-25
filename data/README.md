@@ -12,6 +12,8 @@ Array suffixes 0 through 5 denote 1+0, 3+0, 3+2, 5+0, 10+0 and 10+5, respectivel
 | normal | Same columns as e, including normal draws |
 | all | Same columns as normal, including time forfeits |
 
-The b arrays retain gap cells with at least 2,400 decisive board games before applying the group eligibility criteria in Section 3.2. Only the e, normal and all arrays apply the exact near-equal indicator. 
+The b arrays retain gap cells with at least 2,400 decisive board games before applying the group eligibility criteria in Section 3.1. Only the e, normal and all arrays apply the exact near-equal indicator. 
 
 [Extraction records](provenance/provenance.txt) identify the source revisions and counts. [Reducer](provenance/reduce.py) and [historical workflow](provenance/fpreduce.yml.txt) document the earlier conversion of extended histograms. The latter is an inactive record. Rebuilding the inputs would additionally require those source histograms and pandas. No connection to the development repository is needed for the supplied analysis.
+
+The [ending histograms](endings/) separate checkmates, other decisive endings, normal draws and forfeits in the seven common bands. The [landmark counts](landmarks/) support two denominators for each of two ten-move windows. Input hashes for all three collections are in SHA256SUMS.

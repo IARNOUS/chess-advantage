@@ -27,7 +27,7 @@ def compare(actual, reference):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--figures", action="store_true", help="Render four PDFs after validation")
+    parser.add_argument("--figures", action="store_true", help="Render six PDFs after validation")
     args = parser.parse_args()
     if not __debug__:
         raise SystemExit("Run without Python optimization so the statistical assertions are enabled.")
@@ -38,30 +38,31 @@ def main():
             source = ROOT / "data" / name
             if hashlib.sha256(source.read_bytes()).hexdigest() != expected:
                 raise ValueError(f"Input checksum failed for {name}")
-            if source.suffix==".npz":
+            if source.suffix==".npz" and source.parent.name=="data":
                 shutil.copyfile(source, work / name)
         shutil.copyfile(ROOT / "data/blobs.json", work / "blobs.json")
-        scripts = ["checks", "verify", "review", "stress", "profile_check", "landmarks"]
+        scripts = ["checks", "verify", "review", "stress", "profile_check", "landmarks", "window_audit", "endings", "uncertainty",
+                   "timing", "validate_timing", "timing_u", "move_profiles"]
         if args.figures:
             scripts.append("figures")
         for script in scripts:
             print(f"Running {script}.py", flush=True)
-            result = subprocess.run([sys.executable, "-B", str(ROOT / "analysis" / (script + ".py"))],
+            result = subprocess.run([sys.executable, "-B", str(ROOT / "analysis" / (script + ".py"))] + ([str(ROOT)] if "timing" in script else []),
                                     cwd=work, stdout=subprocess.PIPE, check=True)
             (work / (script + ".txt")).write_bytes(result.stdout)
         files = sorted((ROOT / "results").glob("*.csv"))
-        if len(files) != 12:
-            raise ValueError("Expected twelve reference tables")
+        if len(files) != 25:
+            raise ValueError("Expected 25 reference tables")
         for ref in files:
             compare(work / ref.name, ref)
-        if args.figures and len(list(work.glob("Figure_*.pdf"))) != 4:
-            raise ValueError("Expected four figures")
+        if args.figures and len(list(work.glob("Figure_*.pdf"))) != 6:
+            raise ValueError("Expected six figures")
         destination = ROOT / "build"
         destination.mkdir(exist_ok=True)
         for f in work.iterdir():
             if f.suffix in {".csv", ".txt", ".pdf"}:
                 shutil.copyfile(f, destination / f.name)
-        print("Verified all 12 CSV files. Outputs are in build/.")
+        print("Verified all 25 CSV files. Outputs are in build/.")
 
 if __name__ == "__main__":
     main()

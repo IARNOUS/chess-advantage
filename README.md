@@ -1,43 +1,37 @@
-# The Dynamics of Competitive Advantage
+# How the timing of chess upsets changes with player rating
 
-**Who Wins and How Long It Takes in 221 Million Chess Games**
+**Ibrahim Arnous and Timothy Van Ryn** · Embry-Riddle Aeronautical University · Equal contributions
 
-Timothy Van Ryn and Ibrahim Arnous · Equal contributions · Research manuscript
+[Read the paper](paper/competitive-advantage.pdf) · [Figures](paper/figures/) · [Result tables](results/) · [Input data](data/) · [Methods](analysis/)
 
-[Read the paper](paper/competitive-advantage.pdf) · [Browse the figures](paper/figures/) · [Check the results](results/) · [Inspect the data](data/)
-
-Can the same rating advantage explain who wins a chess game and how long it lasts? We tested a fixed-boundary drift–diffusion model on 221,256,883 decisive games ending on the board. The model predicted more skewed lengths than observed in every one of 3,826 rating-gap bins. In 275 of 289 groups, game length implied a smaller drift coefficient than win rates did.
-
-[December 2026 protocol and scorer](https://github.com/IARNOUS/chess-advantage/tree/604eaea2c1440b7daa97de7bd955603e70507701/december) · Frozen before the complete monthly release. December is excluded from the five-month results.
+Does an underdog win faster than a favorite? In three-minute chess the five-month median difference was −0.59 moves near 1100 and +0.38 near 2100. The slope was positive in all 30 month and time-control comparisons, including when restricted to checkmates. In one-minute chess, upsets remained shorter at both ratings. These are retrospective comparisons of completed games.
 
 ## Find a result
 
-| Question | Paper | Numerical evidence |
-| --- | --- | --- |
-| Which games were included? | Table 1 | [Monthly counts](results/samples.csv) |
-| How well does the model capture game lengths? | Fig. 1, Table 2 | [Gap bins](results/bins.csv) and [near-equal games](results/near_equal.csv) |
-| Do wins and durations imply the same drift? | Fig. 2 | [Group fits](results/bands.csv) |
-| Does using the rating gap improve predictions across months? | Fig. 3, Table 3 | [Forecast errors](results/baseline_check.csv) |
-| When do upsets take longer? | Fig. 4, Table 4 | [Slopes](results/checks.csv) and [matched groups](results/matched.csv) |
-| Does the board gradient extend to games still in progress? | Section 5.2, Table 5 | [Landmark analysis](data/landmarks/) |
-| Does the fitted opening delay exclude observed games? | Section 6.1 | [Delay check](results/support_check.csv) |
-| Do observed win rates predict the spread of lengths? | Appendix B, Table 6 | [Paired ratios](results/ratios.csv) |
+| Question | Where to look |
+| --- | --- |
+| Which games were included? | [Selection](results/samples.csv) and [record definitions](data/) |
+| When did upsets happen? | [Band profiles](results/ending_profiles.csv) and [all slopes](results/ending_slopes.csv) |
+| Could earlier resignation or clock censoring account for it? | [Ending definitions and matched comparisons](data/endings/) |
+| How uncertain are the September estimates? | [Player replay and resampling](inference/) |
+| How does the rating gap predict wins at different lengths? | [Window contrasts](results/window_endpoints.csv) and [control-specific results](results/landmark_gradients.csv) |
+| Why can conditional and net responses differ? | [Denominators](data/landmarks/) and [pooling audit](results/window_decomposition.csv) |
+| What can a model with variable starts and drift reproduce? | [Equations](analysis/METHOD.md), [log losses](results/timing_summary.csv), [timing slopes](results/timing_slopes.csv) and [move profiles](results/move_profiles.csv) |
+| What does the original duration model miss? | [Shape and length](results/bins.csv), [group fits](results/bands.csv), [delay](results/support_check.csv), [spread ratios](results/ratios.csv) and [forecasts](results/baseline_check.csv) |
 
-## Reproduce the results
+## Reproduce the paper
 
-From the repository root, use Python 3.12 in a fresh environment.
+Use Python 3.12 in a fresh environment at the repository root.
 
-```sh
+~~~sh
 python -m pip install -r requirements.txt
 python reproduce.py --figures
-```
+~~~
 
-The command verifies the monthly histograms and landmark counts, recalculates the estimates and compares all twelve CSVs with the archived values. It writes tables, logs and four vector PDFs to `build/`. The analysis runs offline after installation. Omit `--figures` to skip rendering. The figure script uses Arial if available in the Windows fonts directory or a directory set by `CHESS_FONT_DIR`. Otherwise it uses Helvetica.
+The runner verifies input hashes, regenerates all 25 result tables from anonymized counts and checks them against the reference CSVs. It writes logs, tables and six vector figures to build/. No network connection is needed after installation. The plotting script uses Arial if available in the Windows fonts directory or CHESS_FONT_DIR, otherwise Helvetica. See [inference](inference/) for the separate September player replay and resampling diagnostic. Linked game data are excluded.
 
-## Scope and reproducibility
+The five [Lichess releases](https://database.lichess.org/) contained 461,813,095 records. We used 221,256,883 decisive board games for the original model fits. The common rating bands contain 202,605,460 games. The upset comparison uses 67,494,991 of those with a clear favorite, including 25,871,596 checkmates. Samples overlap across analyses. The counts of 30 settings and 24 transfer comparisons describe consistency and do not assume independent observations.
 
-The five [Lichess archives](https://database.lichess.org/) contained 461,813,095 games before filtering. The title count covers the games used in the joint fits. All months had been examined previously. Repeated players and shared platform rules limit the interpretation of these comparisons.
+## Prospective checks
 
-**Selection matters.** The gradient for White's share of board wins was negative in all 30 month-control comparisons. When the denominator includes all eligible games reaching the window, the color-balanced gradient was positive in 25 comparisons and negative in the five one-minute comparisons. These probabilities answer different questions.
-
-The included anonymous counts reproduce the September 2025 board slope in Section 5.1. They cannot reproduce its player-adjusted interval or the separate time-forfeit sensitivity. The raw archive totals are recorded inputs. See [data provenance](data/README.md) and [analysis notes](analysis/README.md) for details.
+The [original December protocol](https://github.com/IARNOUS/chess-advantage/tree/604eaea2c1440b7daa97de7bd955603e70507701/december) is unchanged. The [25 December addendum](validation/2026-12-25.md) predicts a mean upset slope of at least +0.050 moves per 100 rating points, separately from the original six-sign test. Both follow inspection of the five historical archives. These public GitHub records have no independent registry timestamp. The historical paper contains no December 2026 outcomes.

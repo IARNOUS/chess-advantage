@@ -125,7 +125,56 @@ def fig4():
   curve(pts,1.45)
   for xx,vv in pts:point(xx,vv,1.8)
  textat(260,11,'Mean rating (band midpoint)',9.3,center=.5)
-for i,(fn,height) in enumerate([(fig1,208),(fig2,346),(fig3,231),(fig4,315)],1):
+def evidence():
+ rows=list(csv.DictReader(open('ending_slopes.csv')))
+ title(1,214,'A','Upset slope by ending')
+ title(270,214,'B','Long minus short response')
+ X,Y=axes(35,47,200,144,(-.04,.155),(-.55,5.55),[0,.05,.1,.15],[])
+ line(X(0),47,X(0),191,1,.25,[2,2])
+ for j,ctrl in enumerate(tc):
+  textat(30,Y(5-j)-3,ctrl,8.5,True,1)
+  for k,label in enumerate(['mate','other']):
+   vals=[float(r['slope']) for r in rows if r['control']==ctrl and r['ending']==label]
+   for m,v in enumerate(vals):
+    point(X(v),Y(5-j)+(1-2*k)*5+(m-2)*1.35,1.8,k==0)
+ textat(135,18,'Full moves per 100 rating points',9,center=.5)
+ point(51,4,2);textat(59,1,'Checkmate',8.5)
+ point(137,4,2,False);textat(145,1,'Other board win',8.5)
+ z=[r for r in csv.DictReader(open('window_endpoints.csv')) if r['rule']=='played' and r['stage']=='difference']
+ X,Y=axes(298,47,210,144,(835,2165),(-2.2,3.65),list(range(900,2200,200)),[-2,-1,0,1,2,3])
+ line(298,Y(0),508,Y(0),.8,.2,[2,2])
+ for k,label in enumerate(['conditional','net_half']):
+  for month in sorted(set(r['month'] for r in z)):
+   pts=[(X(int(r['midpoint'])),Y(float(r[label]))) for r in z if r['month']==month]
+   curve(pts,.55,.73)
+  pts=[(X(i),Y(np.median([float(r[label]) for r in z if int(r['midpoint'])==i]))) for i in range(900,2200,200)]
+  curve(pts,1.25,0,[4,2] if k else None)
+  for x,y in pts:point(x,y,2.1,k==0)
+ textat(298,196,'Percentage points per 100 gap points',8.5)
+ textat(403,18,'Mean rating (band midpoint)',9,center=.5)
+ point(296,4,2);textat(303,1,'Among board wins',8.5)
+ point(401,4,2,False);textat(409,1,'Net among entrants',8.5)
+def profiles():
+ rows=list(csv.DictReader(open('move_profiles.csv')))
+ for i,ctrl in enumerate(tc[:3]):
+  x=26+174*i
+  title(x-19,178,'ABC'[i],ctrl)
+  X,Y=axes(x,50,140,116,(0,60),(52,63),[0,10,20,30,40,50,60],[52,54,56,58,60,62])
+  for b in (1100,2100):
+   z=[r for r in rows if r['control']==ctrl and int(r['midpoint'])==b and int(r['start'])<=51]
+   for label in ['constant','both']:
+    pts=[(X(int(r['start'])+4.5),Y(float(r[label]))) for r in z]
+    curve(pts,1.25 if label=='both' else .85,.04 if b==2100 else .43,[3,2] if label=='constant' else None)
+   for r in z:
+    point(X(int(r['start'])+4.5),Y(float(r['observed'])),2.3,b==2100)
+ textat(259,21,'Final move (ten-move intervals)',9,center=.5)
+ textat(262,193,'Favorite win share (%)',9,True,center=.5)
+ point(27,5,2.3,False);textat(35,2,'1100 band',8.6)
+ point(119,5,2.3);textat(127,2,'2100 band',8.6)
+ line(212,5,233,5,1.35);textat(240,2,'Variable start and drift',8.6)
+ line(371,5,392,5,.95,.06,[3,2]);textat(399,2,'Constant gap slope',8.6)
+for i,(fn,height) in enumerate([(fig4,315),(evidence,229),(profiles,207),(fig1,208),(fig2,346),(fig3,231)],1):
+
  c=Canvas('Figure_'+str(i)+'.pdf',pagesize=(544,height+18))
  c.translate(12,9)
  fn()
