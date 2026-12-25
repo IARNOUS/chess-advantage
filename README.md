@@ -35,3 +35,5 @@ The five [Lichess releases](https://database.lichess.org/) contained 461,813,095
 ## Prospective checks
 
 The [original December protocol](https://github.com/IARNOUS/chess-advantage/tree/604eaea2c1440b7daa97de7bd955603e70507701/december) is unchanged. The [25 December addendum](validation/2026-12-25.md) predicts a mean upset slope of at least +0.050 moves per 100 rating points, separately from the original six-sign test. Both follow inspection of the five historical archives. These public GitHub records have no independent registry timestamp. The historical paper contains no December 2026 outcomes.
+
+The protocol cites the equation numbers in the original frozen version. Its duration-variance formula is now in Appendix A of the article. Byline and contact details in the paper supersede the author order in the dated prediction record.

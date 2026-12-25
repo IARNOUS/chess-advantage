@@ -24,3 +24,7 @@ Retain only players.csv. The temporary games.bin contains linked, locally number
 ## Duration coefficient diagnostic
 
 Run `python analysis/drift_bootstrap.py .` from the root to regenerate [drift_resamples.csv](drift_resamples.csv) in the current directory. Replicate 0 reproduces the September fit. The next 1,000 rows resample observed winner and ply frequencies within fixed gap bins with the original count and mean gap. The script re-estimates each shared White edge and refits the nonnegative duration model. This is a separate fixed-design simulation. Its percentiles describe the estimator under independent draws and should not be used as a confidence interval for a physical drift.
+
+## Independent checks before updating the manuscript
+
+Run `python inference/check_replay.py /path/to/players.csv`. This compares all 32 equal-control points, checks per-control gradients and verifies the historical dyadic interval. The optional arguments `--source main.tex --output updated.tex` replace the working intervals and methods in the matching LaTeX source after the comparisons pass. The output must be a new file. Render and check all interval-dependent claims before use.
