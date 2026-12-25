@@ -173,10 +173,32 @@ def profiles():
  point(119,5,2.3);textat(127,2,'2100 band',8.6)
  line(212,5,233,5,1.35);textat(240,2,'Variable start and drift',8.6)
  line(371,5,392,5,.95,.06,[3,2]);textat(399,2,'Constant gap slope',8.6)
-for i,(fn,height) in enumerate([(fig4,315),(evidence,229),(profiles,207),(fig1,208),(fig2,346),(fig3,231)],1):
-
- c=Canvas('Figure_'+str(i)+'.pdf',pagesize=(544,height+18))
+def marginal():
+ rows=[r for r in csv.DictReader(open('timing_scale_duration.csv')) if r['fit_scale']=='30' and r['model']=='both']
+ def five(method,key):
+  a=[100*float(r[key]) for r in rows if r['method']==method]
+  assert len(a)==80 and abs(sum(a)-100)<1e-8
+  return np.array(a).reshape(16,5).sum(axis=1)
+ obs=five('fixed','observed')
+ for i,mode in enumerate(['fixed','mean_matched']):
+  left=28+261*i
+  title(left-23,182,'AB'[i],['Time unit of 30 moves','Time unit matched to each mean'][i])
+  X,Y=axes(left,41,217,117,(0,80),(0,18),[0,10,20,30,40,50,60,70,80],[0,4,8,12,16])
+  textat(left,164,'Games per five moves (%)',8.7)
+  for j,v in enumerate(obs):
+   rect(X(5*j)+.6,Y(0),X(5)-X(0)-1.2,Y(v)-Y(0),.75)
+  pts=[(X(5*j+2.5),Y(v)) for j,v in enumerate(five(mode,'core'))]
+  curve(pts,1.2)
+  for xx,yy in pts:point(xx,yy,1.6)
+  textat(left+109,13,'Final move',9,center=.5)
+  rect(left+122,141,12,6,.75);textat(left+140,141,'Observed',8.3)
+  line(left+122,131,left+134,131,1.2);point(left+128,131,1.6)
+  textat(left+140,128,'Model',8.3)
+for i,(fn,height) in enumerate([(fig4,315),(evidence,229),(profiles,207),(marginal,197),(fig1,208),(fig2,346),(fig3,231)],1):
+ label=str(i) if i<=4 else 'S'+str(i-4)
+ c=Canvas('Figure_'+label+'.pdf',pagesize=(544,height+18),invariant=1)
  c.translate(12,9)
  fn()
  c.showPage()
  c.save()
+
