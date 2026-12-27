@@ -36,6 +36,12 @@ The runner verifies input hashes, regenerates all 32 result tables from anonymiz
 
 The five [Lichess releases](https://database.lichess.org/) contained 461,813,095 records. We used 221,256,883 decisive board games for the original model fits. The common rating bands contain 202,605,460 games. The upset comparison uses 67,494,991 of those with a clear favorite, including 25,871,596 checkmates. Samples overlap across analyses. The counts of 30 settings and 24 transfer comparisons describe consistency and do not assume independent observations.
 
+## Stress tests
+
+Run `python analysis/challenge.py` to check the historical slopes, alternative gap and clock choices, all September player-table points and the model comparisons. See [results and limitations](analysis/CHALLENGES.md). The published player-adjusted errors require private records to recompute.
+
+Run `python analysis/check_scoring.py` to verify the historical scoring path on four earlier months. Revision 5bbcd8a broke a dependency when the scorer copied the model. The original self-contained file has been restored and the numerical refit is now separate. Use the frozen commit for prospective scoring.
+
 ## Prospective checks
 
 The [original December protocol](https://github.com/IARNOUS/chess-advantage/tree/604eaea2c1440b7daa97de7bd955603e70507701/december) is unchanged. The [25 December addendum](validation/2026-12-25.md) predicts a mean upset slope of at least +0.050 moves per 100 rating points, separately from the original six-sign test. Both follow inspection of the five historical archives. These public GitHub records have no independent registry timestamp. The historical paper contains no December 2026 outcomes.

@@ -1,7 +1,6 @@
 """Descriptive first-passage validation. Python 3.11+ NumPy. Run inside the archive."""
 import numpy as np, csv,math,glob,os
 from pathlib import Path
-from duration_fit import duration
 tc=['1+0','3+0','3+2','5+0','10+0','10+5']
 raw={'2025-09':87049890,'2026-01':94604722,'2026-09':89616462,'2026-10':95395628,'2026-11':95146393}
 def mom(x,n):
@@ -38,6 +37,30 @@ def wins(rows):
   if max(abs(step))<1e-9:break
  assert max(abs(step))<1e-7 and min(par[1:])>0
  return par[0],dict(zip(bands,par[1:]))
+def duration(group,delta,cwin,balanced=False):
+ x,n,m,v,k=np.array([[r[t] for r in group] for t in ['gap','n','mean','var','kurt']])
+ if balanced:n=np.ones_like(n)
+ wm=n/v;wv=n/((k+2)*v*v)
+ def obj(c):
+  a,b=rel(c*(x+delta)/1000);a0=np.average(a,weights=wm);m0=np.average(m,weights=wm)
+  A=wm@(a-a0)**2;B=wm@((a-a0)*(m-m0));C=wv@(b*b);D=wv@(b*v)
+  tau=np.sqrt(D/C)
+  for _ in range(10):tau-=(2*C*tau**3+(A-2*D)*tau-B)/(6*C*tau**2+A-2*D)
+  shift=m0-tau*a0
+  if shift<0:
+   shift=0
+   for _ in range(10):tau-=(2*C*tau**3+(wm@(a*a)-2*D)*tau-wm@(a*m))/(6*C*tau**2+wm@(a*a)-2*D)
+  return wm@(m-shift-tau*a)**2+wv@(v-tau*tau*b)**2,shift,tau
+ lo=0;hi=10
+ for _ in range(45):
+  a=(2*lo+hi)/3;b=(2*hi+lo)/3
+  if obj(a)[0]<=obj(b)[0]:hi=b
+  else:lo=a
+ c=(lo+hi)/2
+ if obj(0)[0]<=obj(c)[0]+1e-7:c=0
+ free,t0,tau=obj(c);fixed,h,t=obj(cwin)
+ assert min(tau,t)>0 and fixed+1e-4>=free and c<9.99
+ return c,t0,tau,free,fixed,h,t
 def save(name,rows):
  with open(name+'.csv','w',newline='') as f:
   wr=csv.DictWriter(f,fieldnames=rows[0]);wr.writeheader();wr.writerows(rows)

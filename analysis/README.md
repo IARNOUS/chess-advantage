@@ -4,7 +4,10 @@ Run `python reproduce.py --figures` from the repository root. The runner isolate
 
 | Script | Purpose |
 | --- | --- |
-| analysis.py | Load the histograms, calculate shape statistics and fit the winner and duration models. Called by checks.py and stress.py. |
+| analysis.py | Self-contained model from the frozen scoring commit. Keep its dependencies unchanged. |
+| challenge.py | [Historical sensitivities](CHALLENGES.md), independent point estimates, influence checks and model scores. |
+| check_scoring.py | Run the frozen scorer on the four historical comparison months only. |
+| historical.py | Load the histograms, calculate shape statistics and fit the winner and duration models. Called by checks.py and stress.py. |
 | duration_fit.py | Profile the duration loss and solve for squared drift. |
 | decimal_audit.py | Independently minimize the loss and check derived fields and published summaries. |
 | checks.py | Compute slopes, matched comparisons and transfer errors. |
