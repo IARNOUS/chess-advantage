@@ -1,10 +1,12 @@
 # Analysis guide
 
-Run `python reproduce.py --figures` from the repository root. The runner isolates generated files from the reference CSVs and checks numerical differences using relative tolerance 1e-7 and absolute tolerance 1e-8.
+Run `python reproduce.py --figures` from the repository root. The runner isolates generated files from the reference CSVs and checks numerical differences using relative tolerance 1e-7 and absolute tolerance 1e-8. See [numerical checks](NUMERICS.md) for the independent duration checks and differences from historical estimates.
 
 | Script | Purpose |
 | --- | --- |
 | analysis.py | Load the histograms, calculate shape statistics and fit the winner and duration models. Called by checks.py and stress.py. |
+| duration_fit.py | Profile the duration loss and solve for squared drift. |
+| decimal_audit.py | Independently minimize the loss and check derived fields and published summaries. |
 | checks.py | Compute slopes, matched comparisons and transfer errors. |
 | verify.py | Recompute the September board slope and audit the fitted likelihood and duration objective. |
 | review.py | Verify the original 18 input chunks, calculate the skewness bound and compare matched dispersion ratios. |
